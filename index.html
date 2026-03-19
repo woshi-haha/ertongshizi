@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>儿童识字小报生成器</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+
+    .header {
+      text-align: center;
+      color: white;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 2.5em;
+      text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+    }
+
+    .header p {
+      font-size: 1.1em;
+      opacity: 0.9;
+    }
+
+    .main-card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      overflow: hidden;
+    }
+
+    .card-section {
+      padding: 30px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .card-section:last-child {
+      border-bottom: none;
+    }
+
+    .section-title {
+      font-size: 1.3em;
+      color: #333;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title .icon {
+      font-size: 1.5em;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 8px;
+      color: #555;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 12px 15px;
+      border: 2px solid #ddd;
+      border-radius: 10px;
+      font-size: 16px;
+      transition: border-color 0.3s;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .form-group textarea {
+      min-height: 200px;
+      font-family: monospace;
+      resize: vertical;
+    }
+
+    .btn {
+      padding: 12px 25px;
+      border: none;
+      border-radius: 25px;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-secondary {
+      background: #f0f0f0;
+      color: #333;
+    }
+
+    .btn-secondary:hover {
+      background: #e0e0e0;
+    }
+
+    .btn-success {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #218838;
+    }
+
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-warning {
+      background: #ffc107;
+      color: #333;
+    }
+
+    .edit-mode-toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 15px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 60px;
+      height: 30px;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: 0.3s;
+      border-radius: 30px;
+    }
+
+    .toggle-slider:before {
+      position: absolute;
+      content: "";
+      height: 24px;
+      width: 24px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.3s;
+      border-radius: 50%;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background-color: #667eea;
+    }
+
+    .toggle-switch input:checked + .toggle-slider:before {
+      transform: translateX(30px);
+    }
+
+    .edit-hint {
+      font-size: 0.85em;
+      color: #666;
+    }
+
+    .words-container {
+      margin-top: 15px;
+    }
+
+    .words-section {
+      margin-bottom: 25px;
+    }
+
+    .words-section-title {
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .words-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 12px;
+    }
+
+    .word-card {
+      background: linear-gradient(135deg, #fff 0%, #f8f9fa 100%);
+      border: 2px solid #e9ecef;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+    }
+
+    .word-card:hover {
+      border-color: #667eea;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(102, 126, 234, 0.2);
+    }
+
+    .word-card.dragging {
+      opacity: 0.5;
+      transform: scale(1.05);
+    }
+
+    .word-card.drag-over {
+      border-color: #28a745;
+      border-style: dashed;
+    }
+
+    .word-card .drag-handle {
+      position: absolute;
+      top: 5px;
+      left: 5px;
+      color: #ccc;
+      cursor: grab;
+      font-size: 12px;
+    }
+
+    .word-card .delete-btn {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #dc3545;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-size: 12px;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .edit-mode .word-card:hover .delete-btn {
+      display: flex;
+    }
+
+    .word-card .hanzi {
+      font-size: 1.3em;
+      font-weight: bold;
+      color: #333;
+      margin-bottom: 4px;
+    }
+
+    .word-card .pinyin {
+      font-size: 0.85em;
+      color: #888;
+    }
+
+    .word-card .position {
+      font-size: 0.75em;
+      color: #aaa;
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed #eee;
+    }
+
+    /* 编辑模式下的输入框 */
+    .edit-mode .word-card {
+      padding: 8px;
+    }
+
+    .edit-mode .word-card input {
+      width: 100%;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+      padding: 6px;
+      font-size: 14px;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .edit-mode .word-card input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .edit-mode .word-card .hanzi-input {
+      font-weight: bold;
+      font-size: 1.1em;
+    }
+
+    .edit-mode .word-card .pinyin-input {
+      font-size: 0.85em;
+      color: #666;
+    }
+
+    .edit-mode .word-card .display-text {
+      display: none;
+    }
+
+    .add-word-btn {
+      border: 2px dashed #ccc;
+      background: transparent;
+      color: #888;
+      min-height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .add-word-btn:hover {
+      border-color: #667eea;
+      color: #667eea;
+    }
+
+    .result-section {
+      text-align: center;
+    }
+
+    .result-image {
+      max-width: 100%;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      margin-bottom: 20px;
+    }
+
+    .loading {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 5px solid #f3f3f3;
+      border-top: 5px solid #667eea;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .loading-text {
+      margin-top: 20px;
+      color: #666;
+      font-size: 1.1em;
+    }
+
+    .error-message {
+      background: #fee;
+      color: #c33;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .success-message {
+      background: #efe;
+      color: #3c3;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .task-status {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    .status-badge {
+      display: inline-block;
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 0.9em;
+      font-weight: bold;
+    }
+
+    .status-waiting { background: #ffc107; color: #333; }
+    .status-processing { background: #17a2b8; color: white; }
+    .status-success { background: #28a745; color: white; }
+    .status-fail { background: #dc3545; color: white; }
+
+    .tips {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 20px;
+      font-size: 0.9em;
+      color: #666;
+    }
+
+    .tips h4 {
+      color: #333;
+      margin-bottom: 10px;
+    }
+
+    .api-key-section {
+      background: #fff3cd;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 15px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 15px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar .btn {
+      font-size: 13px;
+      padding: 8px 16px;
+    }
+
+    /* 历史记录样式 */
+    .history-section {
+      background: #f8f9fa;
+      border-radius: 12px;
+      padding: 20px;
+      margin-top: 20px;
+    }
+
+    .history-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .history-title {
+      font-weight: bold;
+      font-size: 1.1em;
+      color: #333;
+    }
+
+    .history-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 15px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .history-item {
+      background: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      transition: transform 0.2s;
+    }
+
+    .history-item:hover {
+      transform: translateY(-3px);
+    }
+
+    .history-item img {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+    }
+
+    .history-item-info {
+      padding: 10px;
+    }
+
+    .history-item-title {
+      font-weight: bold;
+      font-size: 0.9em;
+      color: #333;
+      margin-bottom: 5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .history-item-time {
+      font-size: 0.75em;
+      color: #888;
+      margin-bottom: 8px;
+    }
+
+    .history-item-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .history-item-actions .btn {
+      flex: 1;
+      padding: 6px 10px;
+      font-size: 12px;
+    }
+
+    .history-empty {
+      text-align: center;
+      color: #888;
+      padding: 30px;
+    }
+
+    .tab-buttons {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .tab-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 20px;
+      background: #f0f0f0;
+      color: #666;
+      cursor: pointer;
+      font-weight: bold;
+      transition: all 0.3s;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+    }
+
+    .tab-btn:hover:not(.active) {
+      background: #e0e0e0;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="container">
+    <div class="header">
+      <h1>🎨 儿童识字小报生成器</h1>
+      <p>选择场景，生成专属的儿童识字小报</p>
+    </div>
+
+    <div class="main-card">
+      <!-- API Key 配置 -->
+      <div class="card-section">
+        <div class="section-title">
+          <span class="icon">🔑</span>
+          <span>API Key 配置</span>
+        </div>
+        <div class="api-key-section">
+          <div class="form-group">
+            <label>Kie AI API Key</label>
+            <input
+              type="password"
+              v-model="apiKey"
+              placeholder="请输入您的 Kie AI API Key"
+              @blur="saveApiKey"
+            >
+          </div>
+          <p style="font-size: 0.85em; color: #666;">
+            💡 API Key 将保存在浏览器本地，不会上传到服务器
+          </p>
+        </div>
+      </div>
+
+      <!-- 场景选择 -->
+      <div class="card-section">
+        <div class="section-title">
+          <span class="icon">📚</span>
+          <span>选择场景</span>
+        </div>
+        <div class="form-group">
+          <label>场景选择</label>
+          <select v-model="selectedScene" @change="onSceneChange">
+            <option value="">请选择场景...</option>
+            <option v-for="name in sceneNames" :key="name" :value="name">
+              {{ name }}
+            </option>
+            <option value="custom">自定义场景</option>
+          </select>
+        </div>
+        <div class="form-group" v-if="selectedScene === 'custom'">
+          <label>自定义场景名称</label>
+          <input
+            type="text"
+            v-model="customSceneName"
+            placeholder="请输入场景名称，如：书店、理发店"
+            @input="generatePromptText"
+          >
+        </div>
+        <div class="form-group">
+          <label>小报标题</label>
+          <input
+            type="text"
+            v-model="customTitle"
+            placeholder="请输入小报标题"
+            @input="generatePromptText"
+          >
+        </div>
+
+        <!-- 编辑模式开关 -->
+        <div class="edit-mode-toggle" v-if="currentSceneData && selectedScene !== 'custom'">
+          <label class="toggle-switch">
+            <input type="checkbox" v-model="editMode">
+            <span class="toggle-slider"></span>
+          </label>
+          <span class="edit-hint">
+            <strong>编辑模式</strong> - 点击词汇卡片可编辑文字，拖拽可调整位置
+          </span>
+        </div>
+
+        <!-- 词汇编辑区域 -->
+        <div v-if="currentSceneData && selectedScene !== 'custom'" :class="{ 'edit-mode': editMode }">
+          <div class="words-container">
+            <!-- 核心角色与设施 -->
+            <div class="words-section">
+              <div class="words-section-title">
+                🏠 核心角色与设施
+                <button class="btn btn-success" style="padding: 4px 10px; font-size: 12px;" @click="addWord('core')" v-if="editMode">+ 添加</button>
+              </div>
+              <div class="words-grid">
+                <div
+                  v-for="(word, index) in editedCoreWords"
+                  :key="'core-' + index"
+                  class="word-card"
+                  :draggable="editMode"
+                  @dragstart="dragStart($event, 'core', index)"
+                  @dragover.prevent="dragOver"
+                  @drop="drop($event, 'core', index)"
+                  @click="editMode && editWord('core', index)"
+                >
+                  <span class="drag-handle" v-if="editMode">☰</span>
+                  <button class="delete-btn" @click.stop="deleteWord('core', index)" v-if="editMode">×</button>
+
+                  <!-- 显示模式 -->
+                  <template v-if="!editMode">
+                    <div class="hanzi">{{ word.hanzi }}</div>
+                    <div class="pinyin">{{ word.pinyin }}</div>
+                  </template>
+
+                  <!-- 编辑模式 -->
+                  <template v-else>
+                    <input type="text" class="hanzi-input" v-model="word.hanzi" @click.stop @input="onWordChange">
+                    <input type="text" class="pinyin-input" v-model="word.pinyin" @click.stop @input="onWordChange">
+                  </template>
+
+                  <div class="position">位置: {{ index + 1 }}</div>
+                </div>
+
+                <!-- 添加按钮 -->
+                <div class="word-card add-word-btn" v-if="editMode" @click="addWord('core')">
+                  <span style="font-size: 24px;">+</span>
+                  <span>添加词汇</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 常见物品/工具 -->
+            <div class="words-section">
+              <div class="words-section-title">
+                📦 常见物品/工具
+                <button class="btn btn-success" style="padding: 4px 10px; font-size: 12px;" @click="addWord('items')" v-if="editMode">+ 添加</button>
+              </div>
+              <div class="words-grid">
+                <div
+                  v-for="(word, index) in editedItemsWords"
+                  :key="'items-' + index"
+                  class="word-card"
+                  :draggable="editMode"
+                  @dragstart="dragStart($event, 'items', index)"
+                  @dragover.prevent="dragOver"
+                  @drop="drop($event, 'items', index)"
+                  @click="editMode && editWord('items', index)"
+                >
+                  <span class="drag-handle" v-if="editMode">☰</span>
+                  <button class="delete-btn" @click.stop="deleteWord('items', index)" v-if="editMode">×</button>
+
+                  <template v-if="!editMode">
+                    <div class="hanzi">{{ word.hanzi }}</div>
+                    <div class="pinyin">{{ word.pinyin }}</div>
+                  </template>
+
+                  <template v-else>
+                    <input type="text" class="hanzi-input" v-model="word.hanzi" @click.stop @input="onWordChange">
+                    <input type="text" class="pinyin-input" v-model="word.pinyin" @click.stop @input="onWordChange">
+                  </template>
+
+                  <div class="position">位置: {{ index + 1 }}</div>
+                </div>
+
+                <div class="word-card add-word-btn" v-if="editMode" @click="addWord('items')">
+                  <span style="font-size: 24px;">+</span>
+                  <span>添加词汇</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 环境与装饰 -->
+            <div class="words-section">
+              <div class="words-section-title">
+                🌿 环境与装饰
+                <button class="btn btn-success" style="padding: 4px 10px; font-size: 12px;" @click="addWord('environment')" v-if="editMode">+ 添加</button>
+              </div>
+              <div class="words-grid">
+                <div
+                  v-for="(word, index) in editedEnvWords"
+                  :key="'env-' + index"
+                  class="word-card"
+                  :draggable="editMode"
+                  @dragstart="dragStart($event, 'environment', index)"
+                  @dragover.prevent="dragOver"
+                  @drop="drop($event, 'environment', index)"
+                  @click="editMode && editWord('environment', index)"
+                >
+                  <span class="drag-handle" v-if="editMode">☰</span>
+                  <button class="delete-btn" @click.stop="deleteWord('environment', index)" v-if="editMode">×</button>
+
+                  <template v-if="!editMode">
+                    <div class="hanzi">{{ word.hanzi }}</div>
+                    <div class="pinyin">{{ word.pinyin }}</div>
+                  </template>
+
+                  <template v-else>
+                    <input type="text" class="hanzi-input" v-model="word.hanzi" @click.stop @input="onWordChange">
+                    <input type="text" class="pinyin-input" v-model="word.pinyin" @click.stop @input="onWordChange">
+                  </template>
+
+                  <div class="position">位置: {{ index + 1 }}</div>
+                </div>
+
+                <div class="word-card add-word-btn" v-if="editMode" @click="addWord('environment')">
+                  <span style="font-size: 24px;">+</span>
+                  <span>添加词汇</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 编辑工具栏 -->
+          <div class="toolbar" v-if="editMode">
+            <button class="btn btn-warning" @click="resetWords">🔄 恢复默认</button>
+            <button class="btn btn-primary" @click="applyEdits">✓ 应用修改并生成提示词</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 提示词编辑 -->
+      <div class="card-section">
+        <div class="section-title">
+          <span class="icon">📝</span>
+          <span>提示词（可编辑）</span>
+        </div>
+        <div class="form-group">
+          <textarea
+            v-model="promptText"
+            placeholder="选择场景后将自动生成提示词，您也可以手动修改"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- 生成按钮 -->
+      <div class="card-section" style="text-align: center;">
+        <div class="btn-group">
+          <button
+            class="btn btn-primary"
+            @click="generateImage"
+            :disabled="!canGenerate || isGenerating"
+          >
+            {{ isGenerating ? '生成中...' : '🎨 生成图片' }}
+          </button>
+          <button
+            class="btn btn-secondary"
+            @click="copyPrompt"
+            :disabled="!promptText"
+          >
+            📋 复制提示词
+          </button>
+        </div>
+      </div>
+
+      <!-- 生成结果 -->
+      <div class="card-section result-section" v-if="showResult">
+        <div class="section-title">
+          <span class="icon">🖼️</span>
+          <span>生成结果</span>
+        </div>
+
+        <!-- 错误信息 -->
+        <div class="error-message" v-if="errorMessage">
+          {{ errorMessage }}
+        </div>
+
+        <!-- 加载中 -->
+        <div class="loading" v-if="isGenerating && !generatedImage">
+          <div class="spinner"></div>
+          <div class="loading-text">{{ statusText }}</div>
+          <div class="task-status" v-if="taskId">
+            <span class="status-badge" :class="'status-' + taskStatus">
+              {{ taskStatusText }}
+            </span>
+          </div>
+        </div>
+
+        <!-- 生成成功 -->
+        <div v-if="generatedImage">
+          <div class="success-message">
+            ✅ 图片生成成功！
+          </div>
+          <img :src="generatedImage" alt="生成的识字小报" class="result-image">
+          <div class="btn-group">
+            <button class="btn btn-primary" @click="downloadImage">
+              💾 下载图片
+            </button>
+            <button class="btn btn-secondary" @click="reset">
+              🔄 重新生成
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 历史记录 -->
+      <div class="card-section">
+        <div class="section-title">
+          <span class="icon">📋</span>
+          <span>历史记录</span>
+        </div>
+        <div class="history-section">
+          <div class="history-header">
+            <span class="history-title">生成历史</span>
+            <button class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" @click="clearHistory" v-if="historyList.length > 0">
+              🗑️ 清空历史
+            </button>
+          </div>
+          <div v-if="historyList.length === 0" class="history-empty">
+            暂无生成记录
+          </div>
+          <div class="history-list" v-else>
+            <div class="history-item" v-for="(item, index) in historyList" :key="index">
+              <img :src="item.imageUrl" :alt="item.title">
+              <div class="history-item-info">
+                <div class="history-item-title">{{ item.title }}</div>
+                <div class="history-item-time">{{ item.time }}</div>
+                <div class="history-item-actions">
+                  <button class="btn btn-primary" @click="downloadFromHistory(item)">
+                    ↓ 下载
+                  </button>
+                  <button class="btn btn-secondary" @click="deleteHistoryItem(index)">
+                    × 删除
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 使用提示 -->
+      <div class="card-section">
+        <div class="tips">
+          <h4>💡 使用说明</h4>
+          <ol style="padding-left: 20px; line-height: 1.8;">
+            <li>首先在顶部配置您的 Kie AI API Key（需要先去 <a href="https://kie.ai/api-key" target="_blank">kie.ai</a> 申请）</li>
+            <li>选择一个预设场景，或输入自定义场景名称</li>
+            <li>输入小报标题（如：《快乐超市》）</li>
+            <li><strong>开启编辑模式</strong>可以修改词汇文字、调整位置、添加或删除词汇</li>
+            <li>点击"应用修改"后，修改会同步到提示词中</li>
+            <li>点击"生成图片"按钮，等待图片生成完成</li>
+            <li>生成完成后可预览和下载图片</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="scenes.js"></script>
+  <script>
+    const { createApp, ref, computed, onMounted, watch } = Vue;
+
+    createApp({
+      setup() {
+        // 状态变量
+        const apiKey = ref('');
+        const selectedScene = ref('');
+        const customSceneName = ref('');
+        const customTitle = ref('');
+        const promptText = ref('');
+        const currentSceneData = ref(null);
+
+        // 编辑模式
+        const editMode = ref(false);
+        const editedCoreWords = ref([]);
+        const editedItemsWords = ref([]);
+        const editedEnvWords = ref([]);
+
+        // 拖拽相关
+        let draggedItem = null;
+        let draggedType = null;
+        let draggedIndex = null;
+
+        // 生成状态
+        const isGenerating = ref(false);
+        const showResult = ref(false);
+        const generatedImage = ref('');
+        const errorMessage = ref('');
+        const taskId = ref('');
+        const taskStatus = ref('waiting');
+        const statusText = ref('正在创建任务...');
+        let pollTimer = null;
+
+        // 历史记录
+        const historyList = ref([]);
+
+        // 获取场景列表
+        const sceneNames = computed(() => getSceneNames());
+
+        // 当前场景的所有词汇
+        const allWords = computed(() => {
+          return [
+            ...editedCoreWords.value,
+            ...editedItemsWords.value,
+            ...editedEnvWords.value
+          ];
+        });
+
+        // 是否可以生成
+        const canGenerate = computed(() => {
+          return apiKey.value && promptText.value && !isGenerating.value;
+        });
+
+        // 任务状态文本
+        const taskStatusText = computed(() => {
+          const statusMap = {
+            'waiting': '排队中',
+            'processing': '生成中',
+            'success': '已完成',
+            'fail': '失败'
+          };
+          return statusMap[taskStatus.value] || '未知状态';
+        });
+
+        // 从localStorage加载数据
+        onMounted(() => {
+          const savedKey = localStorage.getItem('kie_api_key');
+          if (savedKey) {
+            apiKey.value = savedKey;
+          }
+          // 加载历史记录
+          loadHistory();
+        });
+
+        // 保存API Key
+        const saveApiKey = () => {
+          localStorage.setItem('kie_api_key', apiKey.value);
+        };
+
+        // 场景变化时
+        const onSceneChange = () => {
+          editMode.value = false;
+          if (selectedScene.value && selectedScene.value !== 'custom') {
+            currentSceneData.value = getSceneData(selectedScene.value);
+            if (currentSceneData.value) {
+              customTitle.value = currentSceneData.value.title;
+              // 初始化编辑词汇
+              initEditedWords();
+            }
+          } else {
+            currentSceneData.value = null;
+          }
+          generatePromptText();
+        };
+
+        // 初始化编辑词汇
+        const initEditedWords = () => {
+          if (!currentSceneData.value) return;
+          editedCoreWords.value = JSON.parse(JSON.stringify(currentSceneData.value.core || []));
+          editedItemsWords.value = JSON.parse(JSON.stringify(currentSceneData.value.items || []));
+          editedEnvWords.value = JSON.parse(JSON.stringify(currentSceneData.value.environment || []));
+        };
+
+        // 重置词汇
+        const resetWords = () => {
+          initEditedWords();
+        };
+
+        // 编辑词汇
+        const editWord = (type, index) => {
+          // 编辑功能通过v-model实现
+        };
+
+        // 词汇变化
+        const onWordChange = () => {
+          // 可以在这里添加自动保存或实时预览功能
+        };
+
+        // 添加词汇
+        const addWord = (type) => {
+          const newWord = { pinyin: 'xin ci', hanni: '新词' };
+          if (type === 'core') {
+            editedCoreWords.value.push({ ...newWord });
+          } else if (type === 'items') {
+            editedItemsWords.value.push({ ...newWord });
+          } else {
+            editedEnvWords.value.push({ ...newWord });
+          }
+        };
+
+        // 删除词汇
+        const deleteWord = (type, index) => {
+          if (type === 'core') {
+            editedCoreWords.value.splice(index, 1);
+          } else if (type === 'items') {
+            editedItemsWords.value.splice(index, 1);
+          } else {
+            editedEnvWords.value.splice(index, 1);
+          }
+        };
+
+        // 拖拽开始
+        const dragStart = (event, type, index) => {
+          draggedItem = event.target;
+          draggedType = type;
+          draggedIndex = index;
+          event.target.classList.add('dragging');
+        };
+
+        // 拖拽经过
+        const dragOver = (event) => {
+          event.target.classList.add('drag-over');
+        };
+
+        // 拖拽放下
+        const drop = (event, targetType, targetIndex) => {
+          event.target.classList.remove('drag-over');
+          document.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
+
+          if (draggedType === targetType) {
+            // 同类型内拖拽排序
+            let sourceArray;
+            if (draggedType === 'core') sourceArray = editedCoreWords.value;
+            else if (draggedType === 'items') sourceArray = editedItemsWords.value;
+            else sourceArray = editedEnvWords.value;
+
+            const item = sourceArray.splice(draggedIndex, 1)[0];
+            sourceArray.splice(targetIndex, 0, item);
+          }
+
+          draggedItem = null;
+          draggedType = null;
+          draggedIndex = null;
+        };
+
+        // 应用修改并生成提示词
+        const applyEdits = () => {
+          // 更新场景数据
+          if (currentSceneData.value) {
+            currentSceneData.value.core = [...editedCoreWords.value];
+            currentSceneData.value.items = [...editedItemsWords.value];
+            currentSceneData.value.environment = [...editedEnvWords.value];
+          }
+          generatePromptFromEdited();
+          editMode.value = false;
+        };
+
+        // 从编辑的词汇生成提示词
+        const generatePromptFromEdited = () => {
+          const sceneName = selectedScene.value;
+          const title = customTitle.value || currentSceneData.value?.title || `《${sceneName}》`;
+
+          const coreWords = editedCoreWords.value.map(w => `${w.pinyin} ${w.hanzi}`).join(', ');
+          const itemWords = editedItemsWords.value.map(w => `${w.pinyin} ${w.hanzi}`).join(', ');
+          const envWords = editedEnvWords.value.map(w => `${w.pinyin} ${w.hanzi}`).join(', ');
+
+          promptText.value = `请生成一张儿童识字小报《${title}》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。
+
+# 一、小报标题区（顶部）
+
+**顶部居中大标题**：《${title}》
+* **风格**：十字小报 / 儿童学习报感
+* **文本要求**：大字、醒目、卡通手写体、彩色描边
+* **装饰**：周围添加与 ${sceneName} 相关的贴纸风装饰，颜色鲜艳
+
+# 二、小报主体（中间主画面）
+
+画面中心是一幅 **卡通插画风的「${sceneName}」场景**：
+* **整体气氛**：明亮、温暖、积极
+* **构图**：物体边界清晰，方便对应文字，不要过于拥挤。
+
+**场景分区与核心内容**
+1.  **核心区域 A（主要对象）**：表现 ${sceneName} 的核心活动。
+2.  **核心区域 B（配套设施）**：展示相关的工具或物品。
+3.  **核心区域 C（环境背景）**：体现环境特征（如墙面、指示牌等）。
+
+**主题人物**
+* **角色**：1 位可爱卡通人物（职业/身份：与 ${sceneName} 匹配）。
+* **动作**：正在进行与场景相关的自然互动。
+
+# 三、必画物体与识字清单（Generated Content）
+
+**请务必在画面中清晰绘制以下物体，并为其预留贴标签的位置：**
+
+**1. 核心角色与设施：**
+${coreWords}
+
+**2. 常见物品/工具：**
+${itemWords}
+
+**3. 环境与装饰：**
+${envWords}
+
+*(注意：画面中的物体数量不限于此，但以上列表必须作为重点描绘对象)*
+
+# 四、识字标注规则
+
+对上述清单中的物体，贴上中文识字标签：
+* **格式**：两行制（第一行拼音带声调，第二行简体汉字）。
+* **样式**：彩色小贴纸风格，白底黑字或深色字，清晰可读。
+* **排版**：标签靠近对应的物体，不遮挡主体。
+
+# 五、画风参数
+* **风格**：儿童绘本风 + 识字小报风
+* **色彩**：高饱和、明快、温暖 (High Saturation, Warm Tone)
+* **质量**：8k resolution, high detail, vector illustration style, clean lines.`;
+        };
+
+        // 生成提示词
+        const generatePromptText = () => {
+          if (!selectedScene.value) {
+            promptText.value = '';
+            return;
+          }
+
+          if (selectedScene.value === 'custom') {
+            const sceneName = customSceneName.value || '场景';
+            const title = customTitle.value || `《${sceneName}》`;
+            promptText.value = `请生成一张儿童识字小报《${title}》，竖版 A4，学习小报版式，适合 5–9 岁孩子 认字与看图识物。
+
+# 一、小报标题区（顶部）
+
+**顶部居中大标题**：${title}
+* **风格**：十字小报 / 儿童学习报感
+* **文本要求**：大字、醒目、卡通手写体、彩色描边
+* **装饰**：周围添加与 ${sceneName} 相关的贴纸风装饰，颜色鲜艳
+
+# 二、小报主体（中间主画面）
+
+画面中心是一幅 **卡通插画风的「${sceneName}」场景**：
+* **整体气氛**：明亮、温暖、积极
+* **构图**：物体边界清晰，方便对应文字，不要过于拥挤。
+
+**场景分区与核心内容**
+1. **核心区域 A（主要对象）**：表现 ${sceneName} 的核心活动。
+2. **核心区域 B（配套设施）**：展示相关的工具或物品。
+3. **核心区域 C（环境背景）**：体现环境特征。
+
+**主题人物**
+* **角色**：1 位可爱卡通人物（职业/身份：与 ${sceneName} 匹配）。
+* **动作**：正在进行与场景相关的自然互动。
+
+# 三、必画物体与识字清单
+
+**请务必在画面中清晰绘制以下物体，并为其预留贴标签的位置：**
+
+**1. 核心角色与设施：**
+请根据 ${sceneName} 场景自由设计 3-5 个核心对象
+
+**2. 常见物品/工具：**
+请根据 ${sceneName} 场景自由设计 5-8 个常用物品
+
+**3. 环境与装饰：**
+请根据 ${sceneName} 场景自由设计 3-5 个环境元素
+
+# 四、识字标注规则
+
+对上述清单中的物体，贴上中文识字标签：
+* **格式**：两行制（第一行拼音带声调，第二行简体汉字）。
+* **样式**：彩色小贴纸风格，白底黑字或深色字，清晰可读。
+* **排版**：标签靠近对应的物体，不遮挡主体。
+
+# 五、画风参数
+* **风格**：儿童绘本风 + 识字小报风
+* **色彩**：高饱和、明快、温暖 (High Saturation, Warm Tone)
+* **质量**：8k resolution, high detail, vector illustration style, clean lines.`;
+          } else if (currentSceneData.value) {
+            generatePromptFromEdited();
+          }
+        };
+
+        // 复制提示词
+        const copyPrompt = async () => {
+          try {
+            await navigator.clipboard.writeText(promptText.value);
+            alert('提示词已复制到剪贴板！');
+          } catch (e) {
+            const textarea = document.createElement('textarea');
+            textarea.value = promptText.value;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            alert('提示词已复制到剪贴板！');
+          }
+        };
+
+        // 生成图片
+        const generateImage = async () => {
+          if (!apiKey.value) {
+            errorMessage.value = '请先配置 API Key';
+            return;
+          }
+
+          isGenerating.value = true;
+          showResult.value = true;
+          generatedImage.value = '';
+          errorMessage.value = '';
+          taskId.value = '';
+          taskStatus.value = 'waiting';
+
+          try {
+            statusText.value = '正在创建任务...';
+            const createResult = await createTask(apiKey.value, promptText.value);
+
+            if (createResult.code === 200) {
+              taskId.value = createResult.data.taskId;
+              statusText.value = '任务已创建，等待生成...';
+              taskStatus.value = 'waiting';
+              startPolling();
+            } else {
+              throw new Error(createResult.msg || '创建任务失败');
+            }
+          } catch (error) {
+            isGenerating.value = false;
+            errorMessage.value = error.message || '生成失败，请重试';
+          }
+        };
+
+        // 创建任务
+        const createTask = async (key, prompt) => {
+          const response = await fetch('https://api.kie.ai/api/v1/jobs/createTask', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${key}`
+            },
+            body: JSON.stringify({
+              model: 'nano-banana-pro',
+              input: {
+                prompt: prompt,
+                image_input: [],
+                aspect_ratio: '4:5',
+                resolution: '4K',
+                output_format: 'png'
+              }
+            })
+          });
+          return await response.json();
+        };
+
+        // 查询任务状态
+        const queryTask = async (key, taskIdVal) => {
+          const response = await fetch(
+            `https://api.kie.ai/api/v1/jobs/recordInfo?taskId=${taskIdVal}`,
+            {
+              headers: {
+                'Authorization': `Bearer ${key}`
+              }
+            }
+          );
+          return await response.json();
+        };
+
+        // 轮询
+        const startPolling = () => {
+          if (pollTimer) clearInterval(pollTimer);
+
+          pollTimer = setInterval(async () => {
+            try {
+              const result = await queryTask(apiKey.value, taskId.value);
+
+              if (result.code === 200) {
+                taskStatus.value = result.data.state;
+
+                if (result.data.state === 'success') {
+                  clearInterval(pollTimer);
+                  pollTimer = null;
+                  const resultJson = JSON.parse(result.data.resultJson);
+                  generatedImage.value = resultJson.resultUrls[0];
+                  isGenerating.value = false;
+                  statusText.value = '生成完成！';
+                  // 保存到历史记录
+                  setTimeout(() => saveToHistory(), 500);
+                } else if (result.data.state === 'fail') {
+                  clearInterval(pollTimer);
+                  pollTimer = null;
+                  isGenerating.value = false;
+                  errorMessage.value = result.data.failMsg || '生成失败';
+                } else {
+                  statusText.value = '生成中...';
+                }
+              }
+            } catch (error) {
+              console.error('查询任务状态失败:', error);
+            }
+          }, 2000);
+        };
+
+        // 下载图片
+        const downloadImage = (imageUrl = null) => {
+          const url = imageUrl || generatedImage.value;
+          if (!url) {
+            alert('没有可下载的图片');
+            return;
+          }
+          // 使用新窗口打开图片，让用户手动保存
+          const a = document.createElement('a');
+          a.href = url;
+          a.target = '_blank';
+          a.download = `识字小报_${Date.now()}.png`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        };
+
+        // 保存到历史记录
+        const saveToHistory = () => {
+          if (!generatedImage.value || !customTitle.value) return;
+
+          const newItem = {
+            id: Date.now(),
+            title: customTitle.value,
+            scene: selectedScene.value,
+            imageUrl: generatedImage.value,
+            prompt: promptText.value,
+            time: new Date().toLocaleString('zh-CN')
+          };
+
+          // 获取现有历史记录
+          const existing = JSON.parse(localStorage.getItem('history_list') || '[]');
+          existing.unshift(newItem); // 添加到开头
+
+          // 最多保存20条
+          if (existing.length > 20) {
+            existing.pop();
+          }
+
+          localStorage.setItem('history_list', JSON.stringify(existing));
+          historyList.value = existing;
+        };
+
+        // 加载历史记录
+        const loadHistory = () => {
+          const existing = JSON.parse(localStorage.getItem('history_list') || '[]');
+          historyList.value = existing;
+        };
+
+        // 从历史记录下载
+        const downloadFromHistory = (item) => {
+          downloadImage(item.imageUrl);
+        };
+
+        // 删除历史记录项
+        const deleteHistoryItem = (index) => {
+          historyList.value.splice(index, 1);
+          localStorage.setItem('history_list', JSON.stringify(historyList.value));
+        };
+
+        // 清空历史记录
+        const clearHistory = () => {
+          if (confirm('确定要清空所有历史记录吗？')) {
+            historyList.value = [];
+            localStorage.removeItem('history_list');
+          }
+        };
+
+        // 重置
+        const reset = () => {
+          showResult.value = false;
+          generatedImage.value = '';
+          errorMessage.value = '';
+          taskId.value = '';
+          taskStatus.value = 'waiting';
+        };
+
+        return {
+          // 状态
+          apiKey,
+          selectedScene,
+          customSceneName,
+          customTitle,
+          promptText,
+          currentSceneData,
+          sceneNames,
+          allWords,
+
+          // 编辑相关
+          editMode,
+          editedCoreWords,
+          editedItemsWords,
+          editedEnvWords,
+
+          // 生成状态
+          isGenerating,
+          showResult,
+          generatedImage,
+          errorMessage,
+          taskId,
+          taskStatus,
+          statusText,
+          taskStatusText,
+          canGenerate,
+
+          // 历史记录
+          historyList,
+
+          // 方法
+          saveApiKey,
+          onSceneChange,
+          generatePromptText,
+          copyPrompt,
+          generateImage,
+          downloadImage,
+          reset,
+
+          // 历史记录方法
+          downloadFromHistory,
+          deleteHistoryItem,
+          clearHistory,
+
+          // 编辑方法
+          resetWords,
+          editWord,
+          onWordChange,
+          addWord,
+          deleteWord,
+          dragStart,
+          dragOver,
+          drop,
+          applyEdits
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
